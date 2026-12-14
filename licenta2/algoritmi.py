@@ -1,5 +1,6 @@
 from logic import *
 from dataclasses import replace
+import time
 
 ALGORITMI = {
     "FFD după volum": {
@@ -108,3 +109,22 @@ def calculeaza_matrici(camion, placements, total_cutii):
     "neincarcate": total_cutii - len(placements),
     }
 
+def ruleaza_toti(camion,cutii):
+    rezultate = []
+    for nume,info in ALGORITMI.items():
+        start = time.perf_counter()
+        placement , neincarcate = ffd(camion , cutii , info["cheie"])
+        timpul = time.perf_counter - start
+        m = calculeaza_matrici(camion , placement , len(cutii))
+        erori = valideaza(camion , placement)
+        dic = {
+            "Algoritm": nume,
+            "Umplere (%)": round(m["umplere"], 1),
+            "Încărcate": m["incarcate"], 
+            "Neîncărcate": m["neincarcate"], 
+            "Greutate (kg)": m["greutate"],
+            "Erori": len(erori),
+            "Timp (s)": round(timpul, 3)
+        }
+        rezultate.append(dic)
+    return rezultate

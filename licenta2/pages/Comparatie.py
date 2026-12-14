@@ -1,7 +1,8 @@
 import streamlit as st
 from vizualizare import deseneaza
-from algoritmi import ffd, ordine_incarcare, calculeaza_matrici, ALGORITMI
+from algoritmi import ffd, ordine_incarcare, calculeaza_matrici, ALGORITMI , ruleaza_toti
 from logic import valideaza
+import pandas as pd
 
 
 if "camion" not in st.session_state or "cutii" not in st.session_state:
@@ -55,3 +56,12 @@ if "rezultat_ffd" in st.session_state:
         a.metric("Încărcate", m_ffd["incarcate"])
         b.metric("Neîncărcate", m_ffd["neincarcate"])
         st.plotly_chart(deseneaza(camion, placements_ffd), use_container_width=True)
+
+if st.button("Compara toti algoritmi"):
+    tabel_toti = ruleaza_toti(camion,cutii)
+    st.sesion_state["tabel_toti"] = tabel_toti
+
+if "tabel_toti" in st.session_state:
+    tabel = pd.DataFrame(tabel_toti)
+    st.dataframe(tabel, use_container_width=True)
+    st.bar_chart(tabel.set_index("Algoritm")["Umplere (%)"]) # pt un grafic
