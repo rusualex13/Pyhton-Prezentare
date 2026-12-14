@@ -1,7 +1,7 @@
 import random
 import streamlit as st
 from logic import Camion, Box, valideaza
-from algoritmi import ffd, ordine_incarcare
+from algoritmi import ffd, ordine_incarcare, ALGORITMI
 from vizualizare import deseneaza
 import pandas as pd
 from date import tabel_la_cutii
@@ -10,7 +10,7 @@ st.set_page_config(page_title="Încărcare camion", layout="wide")
 st.title("Planificator de încărcare")
 
 
-col1, col2 = st.columns([1, 2 ])
+col1, col2 = st.columns([1, 2])
 
 # ---------- Coloana stângă: datele de intrare ----------
 with col1:
@@ -23,7 +23,7 @@ with col1:
 
     st.header("Cutii (test)")
     nr_cutii = st.number_input("Număr de cutii", min_value=1, value=100)
-    
+
     st.header("Cutii introduse de client")
 
     tabel_initial = pd.DataFrame([
@@ -35,8 +35,8 @@ with col1:
             "lungime": 40.0,
             "inaltime": 30.0,
             "tipul": "normal",
-            "rotatii_permise" : True,
-            "greutate_max_deasupra" : 200
+            "rotatii_permise": True,
+            "greutate_max_deasupra": 200,
         },
         {
             "nume": "Cutie mare",
@@ -46,48 +46,49 @@ with col1:
             "lungime": 60.0,
             "inaltime": 50.0,
             "tipul": "normal",
-            "rotatii_permise" : True,
-            "greutate_max_deasupra" : 200
-        }
+            "rotatii_permise": True,
+            "greutate_max_deasupra": 200,
+        },
     ])
 
     tabel = st.data_editor(
-    tabel_initial,
-    num_rows="dynamic",
-    use_container_width=True,
-    key="tabel_cutii",
-    column_config={
-        "tipul": st.column_config.SelectboxColumn(
-            "tipul", options=["normal", "fragil", "palet"], required=True
-        )
-    },
-)
-    c1,c2 = st.columns(2)
+        tabel_initial,
+        num_rows="dynamic",
+        use_container_width=True,
+        key="tabel_cutii",
+        column_config={
+            "tipul": st.column_config.SelectboxColumn(
+                "tipul", options=["normal", "fragil", "palet"], required=True
+            )
+        },
+    )
+
+    ales = st.selectbox("Algoritm", list(ALGORITMI.keys()))
+
+    c1, c2 = st.columns(2)
     with c1:
-        buton_ffd = st.button("Rulează FFD")
+        buton_ffd = st.button("Rulează cu cutii de test")
     with c2:
-        buton_ffd_manual = st.button("FFD cu cutiile alese de tine")
-    
-    button_salveaza  = st.button("Salveaza camionul si cutiile")
-    
+        buton_ffd_manual = st.button("Rulează cu cutiile mele")
+
+    button_salveaza = st.button("Salveaza camionul si cutiile")
 
 
 camion = Camion(1, nume, latime, lungime, inaltime, greutate_max)
+cheie = ALGORITMI[ales]["cheie"]
 
 if buton_ffd:
     random.seed(1)
     cutii = [Box(i, f"Cutia{i}", random.randint(5, 40),
                  random.randint(30, 80), random.randint(30, 80), random.randint(20, 60))
              for i in range(1, nr_cutii + 1)]
-    placements, neincarcate = ffd(camion, cutii)
+    placements, neincarcate = ffd(camion, cutii, cheie)
     placements = ordine_incarcare(placements)
     st.session_state["rezultat"] = (camion, placements, neincarcate)
-    
-
-
+    st.session_state["algoritm_app"] = ales
 
 if button_salveaza:
-    cutii , avertismente = tabel_la_cutii(tabel)
+    cutii, avertismente = tabel_la_cutii(tabel)
     for msg in avertismente:
         st.warning(msg)
     if not cutii:
@@ -106,19 +107,23 @@ if buton_ffd_manual:
     if not cutii:
         st.warning("Nu există cutii valide de încărcat.")
     else:
-        placements, neincarcate = ffd(camion, cutii)
+        placements, neincarcate = ffd(camion, cutii, cheie)
         placements = ordine_incarcare(placements)
         st.session_state["rezultat"] = (camion, placements, neincarcate)
+        st.session_state["algoritm_app"] = ales
+
 # ---------- Coloana dreaptă: rezultatul ----------
 with col2:
     if "rezultat" not in st.session_state:
-        st.info("Completează datele și apasă „Rulează FFD”.")
+        st.info("Completează datele și apasă unul dintre butoanele de rulare.")
     else:
         camion_r, placements, neincarcate = st.session_state["rezultat"]
 
         if len(placements) == 0:
             st.warning("Nicio cutie nu a încăput în camion.")
         else:
+            st.caption(f"Algoritm: {st.session_state.get('algoritm_app', '')}")
+
             volum_cutii = sum(p.box.volum for p in placements)
             volum_camion = camion_r.latime * camion_r.lungime * camion_r.inaltime
             greutate = sum(p.box.greutate for p in placements)
@@ -140,4 +145,3 @@ with col2:
 
             fig = deseneaza(camion_r, placements, pas)
             st.plotly_chart(fig, use_container_width=True)
-            

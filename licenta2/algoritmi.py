@@ -114,7 +114,7 @@ def ruleaza_toti(camion,cutii):
     for nume,info in ALGORITMI.items():
         start = time.perf_counter()
         placement , neincarcate = ffd(camion , cutii , info["cheie"])
-        timpul = time.perf_counter - start
+        timpul = time.perf_counter() - start
         m = calculeaza_matrici(camion , placement , len(cutii))
         erori = valideaza(camion , placement)
         dic = {
