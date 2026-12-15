@@ -32,9 +32,9 @@ ALGORITMI = {
 }
 
 
-def ffd(camion, cutii , cheie = None):
+def ffd(camion, cutii, cheie=None):
     if cheie is None:
-        cheie = lambda c:c.volum
+        cheie = lambda c: c.volum
     placements = []
     neincarcate = []
     puncte = [(0, 0, 0)]
@@ -55,28 +55,31 @@ def ffd(camion, cutii , cheie = None):
         for (x, y, z) in puncte:
             for (dx, dy, dz) in sorted(rotatii(cutie), key=lambda r: r[2]):
                 p = Placement(cutie, x, y, z, dx, dy, dz, len(placements) + 1)
-                if incape(camion, p, placements) and are_suport(p, placements) and respecta_greutatea_deasupra(p,placements):
-                    greutate_curenta +=cutie.greutate
+                if incape(camion, p, placements) and are_suport(p, placements) \
+                        and respecta_greutatea_deasupra(p, placements):
+                    greutate_curenta += cutie.greutate
                     placements.append(p)
-                    puncte.append((p.x+p.dim_x,p.y,p.z))
-                    puncte.append((p.x,p.y+p.dim_y,p.z))
-                    puncte.append((p.x,p.y,p.z+p.dim_z))
+                    puncte.append((p.x + p.dim_x, p.y, p.z))
+                    puncte.append((p.x, p.y + p.dim_y, p.z))
+                    puncte.append((p.x, p.y, p.z + p.dim_z))
                     plasata = True
                     break
             if plasata:
                 break
         if not plasata:
             neincarcate.append(cutie)
-            
+
     return placements, neincarcate
+
 
 def ordine_incarcare(placements):
     sortate = sorted(placements, key=lambda p: (p.y, p.z, p.x))
     rezultat = []
     for numar, p in enumerate(sortate, start=1):
-        p_nou = replace(p, ordine=numar )
+        p_nou = replace(p, ordine=numar)
         rezultat.append(p_nou)
     return rezultat
+
 
 def gaseste_loc(camion, cutie, placements):
     if sum(q.box.greutate for q in placements) + cutie.greutate > camion.greutate_max:
@@ -90,41 +93,42 @@ def gaseste_loc(camion, cutie, placements):
     for (x, y, z) in puncte:
         for (dx, dy, dz) in sorted(rotatii(cutie), key=lambda r: r[2]):
             p = Placement(cutie, x, y, z, dx, dy, dz, len(placements) + 1)
-            if incape(camion, p, placements) and are_suport(p, placements) and respecta_greutatea_deasupra(p,placements):
+            if incape(camion, p, placements) and are_suport(p, placements) \
+                    and respecta_greutatea_deasupra(p, placements):
                 return p
     return None
 
+
 def calculeaza_matrici(camion, placements, total_cutii):
-    
     volum_cutii = sum(p.box.volum for p in placements)
     volum_camion = camion.latime * camion.lungime * camion.inaltime
     umplere = volum_cutii / volum_camion * 100
-    
+
     greutate = sum(p.box.greutate for p in placements)
-    
+
     return {
-    "umplere": umplere,
-    "greutate": greutate,
-    "incarcate": len(placements),
-    "neincarcate": total_cutii - len(placements),
+        "umplere": umplere,
+        "greutate": greutate,
+        "incarcate": len(placements),
+        "neincarcate": total_cutii - len(placements),
     }
 
-def ruleaza_toti(camion,cutii):
+
+def ruleaza_toti(camion, cutii):
     rezultate = []
-    for nume,info in ALGORITMI.items():
+    for nume, info in ALGORITMI.items():
         start = time.perf_counter()
-        placement , neincarcate = ffd(camion , cutii , info["cheie"])
-        timpul = time.perf_counter - start
-        m = calculeaza_matrici(camion , placement , len(cutii))
-        erori = valideaza(camion , placement)
-        dic = {
+        placements, neincarcate = ffd(camion, cutii, info["cheie"])
+        timpul = time.perf_counter() - start
+        m = calculeaza_matrici(camion, placements, len(cutii))
+        erori = valideaza(camion, placements)
+        rezultate.append({
             "Algoritm": nume,
             "Umplere (%)": round(m["umplere"], 1),
-            "Încărcate": m["incarcate"], 
-            "Neîncărcate": m["neincarcate"], 
+            "Încărcate": m["incarcate"],
+            "Neîncărcate": m["neincarcate"],
             "Greutate (kg)": m["greutate"],
             "Erori": len(erori),
-            "Timp (s)": round(timpul, 3)
-        }
-        rezultate.append(dic)
+            "Timp (s)": round(timpul, 3),
+        })
     return rezultate
