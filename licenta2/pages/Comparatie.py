@@ -1,8 +1,21 @@
 import streamlit as st
+import pandas as pd
 from vizualizare import deseneaza
 from algoritmi import ffd, ordine_incarcare, calculeaza_matrici, ALGORITMI, ruleaza_toti
 from logic import valideaza
-import pandas as pd
+
+
+def afiseaza(titlu, m, placements, camion):
+    """Afișează metricile și desenul 3D pentru o variantă de încărcare."""
+    st.subheader(titlu)
+    a, b = st.columns(2)
+    a.metric("Umplere", f"{m['umplere']:.1f}%")
+    b.metric("Greutate", f"{m['greutate']:.0f} / {camion.greutate_max:.0f} kg")
+    a.metric("Încărcate", m["incarcate"])
+    b.metric("Neîncărcate", m["neincarcate"])
+    fig = deseneaza(camion, placements)
+    fig.update_layout(height=500)
+    st.plotly_chart(fig, use_container_width=True)
 
 
 if "camion" not in st.session_state or "cutii" not in st.session_state:
@@ -16,53 +29,66 @@ plasari = st.session_state.get("plasari_client", [])
 st.title("Comparație")
 st.caption("Descrierea fiecărui algoritm o găsești pe pagina „Algoritmi”.")
 
-ales = st.selectbox("Alege algoritmul", list(ALGORITMI.keys()))
+tab1, tab2 = st.tabs(["Tu vs algoritm", "Toți algoritmii"])
 
-if st.button("Compara"):
-    placements_ffd, neincarcate_ffd = ffd(camion, cutii, ALGORITMI[ales]["cheie"])
-    placements_ffd = ordine_incarcare(placements_ffd)
-    st.session_state["rezultat_ffd"] = placements_ffd
-    st.session_state["algoritm_ales"] = ales
+# ---------- Fila 1: varianta ta față de un algoritm ----------
+with tab1:
+    ales = st.selectbox("Alege algoritmul", list(ALGORITMI.keys()))
 
-if "rezultat_ffd" in st.session_state:
-    placements_ffd = st.session_state["rezultat_ffd"]
-    nume_algoritm = st.session_state["algoritm_ales"]
+    if st.button("Compară", type="primary"):
+        placements_ffd, neincarcate_ffd = ffd(camion, cutii, ALGORITMI[ales]["cheie"])
+        placements_ffd = ordine_incarcare(placements_ffd)
+        st.session_state["rezultat_ffd"] = placements_ffd
+        st.session_state["algoritm_ales"] = ales
 
-    m_client = calculeaza_matrici(camion, plasari, len(cutii))
-    m_ffd = calculeaza_matrici(camion, placements_ffd, len(cutii))
-    diferenta_noastra = m_ffd["umplere"] - m_client["umplere"]
-    diferenta_client = m_client["umplere"] - m_ffd["umplere"]
+    if "rezultat_ffd" in st.session_state:
+        placements_ffd = st.session_state["rezultat_ffd"]
+        nume_algoritm = st.session_state["algoritm_ales"]
 
-    erori = valideaza(camion, placements_ffd)
-    if erori:
-        st.error(erori)
+        m_client = calculeaza_matrici(camion, plasari, len(cutii))
+        m_ffd = calculeaza_matrici(camion, placements_ffd, len(cutii))
+        diferenta = m_ffd["umplere"] - m_client["umplere"]
 
-    c1, c2 = st.columns(2)
+        if not plasari:
+            st.info("Nu ai aranjat nicio cutie pe pagina „Aranjare”, deci varianta ta e goală.")
+        elif diferenta > 0:
+            st.success(f"{nume_algoritm} umple cu {diferenta:.1f} puncte procentuale "
+                       f"mai mult decât varianta ta.")
+        elif diferenta < 0:
+            st.info(f"Varianta ta e mai bună cu {-diferenta:.1f} puncte procentuale.")
+        else:
+            st.info("Umplere egală.")
 
-    with c1:
-        st.header("Varianta ta")
-        a, b = st.columns(2)
-        a.metric("Umplere", f"{m_client['umplere']:.1f}%", delta=f"{diferenta_client:.1f} puncte")
-        b.metric("Greutate", f"{m_client['greutate']:.0f} / {camion.greutate_max:.0f} kg")
-        a.metric("Încărcate", m_client["incarcate"])
-        b.metric("Neîncărcate", m_client["neincarcate"])
-        st.plotly_chart(deseneaza(camion, plasari), use_container_width=True)
+        for eroare in valideaza(camion, placements_ffd):
+            st.error(eroare)
 
-    with c2:
-        st.header(f"{nume_algoritm}")
-        a, b = st.columns(2)
-        a.metric("Umplere", f"{m_ffd['umplere']:.1f}%", delta=f"{diferenta_noastra:.1f} puncte")
-        b.metric("Greutate", f"{m_ffd['greutate']:.0f} / {camion.greutate_max:.0f} kg")
-        a.metric("Încărcate", m_ffd["incarcate"])
-        b.metric("Neîncărcate", m_ffd["neincarcate"])
-        st.plotly_chart(deseneaza(camion, placements_ffd), use_container_width=True)
+        col_client, col_algoritm = st.columns(2)
+        with col_client:
+            afiseaza("Varianta ta", m_client, plasari, camion)
+        with col_algoritm:
+            afiseaza(nume_algoritm, m_ffd, placements_ffd, camion)
 
-if st.button("Compara toti algoritmi"):
-    tabel_toti = ruleaza_toti(camion,cutii)
-    st.sesion_state["tabel_toti"] = tabel_toti
+# ---------- Fila 2: toți algoritmii ----------
+with tab2:
+    if st.button("Compară toți algoritmii", type="primary"):
+        st.session_state["tabel_toti"] = ruleaza_toti(camion, cutii)
 
-if "tabel_toti" in st.session_state:
-    st.subheader("Umplere (%) pe algoritm")
-    tabel = pd.DataFrame(st.session_state["tabel_toti"])
-    st.dataframe(tabel, use_container_width=True)
-    st.bar_chart(tabel.set_index("Algoritm")["Umplere (%)"])
+    if "tabel_toti" in st.session_state:
+        tabel = pd.DataFrame(st.session_state["tabel_toti"])
+
+        if tabel["Umplere (%)"].nunique() == 1:
+            st.info("Toți algoritmii dau aceeași umplere pe acest set de cutii.")
+        else:
+            cel_mai_bun = tabel.loc[tabel["Umplere (%)"].idxmax(), "Algoritm"]
+            st.success(f"Cea mai bună umplere: {cel_mai_bun}")
+
+        st.dataframe(
+            tabel,
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "Umplere (%)": st.column_config.ProgressColumn(
+                    "Umplere (%)", min_value=0, max_value=100, format="%.1f"),
+            },
+        )
+        st.bar_chart(tabel.set_index("Algoritm")["Umplere (%)"])

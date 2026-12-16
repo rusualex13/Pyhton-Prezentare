@@ -1,6 +1,9 @@
 from logic import Camion, Box, valideaza, TipColet
 import pandas as pd
+import json
+import os
 
+FISIER = "date_salvate.json"
 
 def tabel_la_cutii(tabel):
     cutii = []
@@ -63,3 +66,24 @@ def tabel_la_cutii(tabel):
             )
 
     return cutii, avertismente
+
+def salveaza_date(camion , tabel):
+    date_camion = {
+        "Numele" : camion.nume,
+        "Latime" : camion.latime,
+        "Lungime" : camion.lungime,
+        "Inaltime" : camion.inaltime,
+        "Greutate" : camion.greutate_max,
+    }
+    cutii = json.loads(tabel.to_json(orient="records"))
+    date = {"camion": date_camion, "cutii": cutii}
+    tabel = tabel[tabel["nume"].notna() & (tabel["nume"].astype(str).str.strip() != "")]
+    with open(FISIER, "w" , encoding="utf-8") as f:
+        json.dump(date , f , ensure_ascii=False , indent=2)
+
+def incarca_date():
+    try:
+        with open(FISIER, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
