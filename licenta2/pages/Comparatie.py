@@ -1,6 +1,6 @@
 import streamlit as st
 from vizualizare import deseneaza
-from algoritmi import ffd, ordine_incarcare, calculeaza_matrici, ALGORITMI , ruleaza_toti
+from algoritmi import ffd, ordine_incarcare, calculeaza_matrici, ALGORITMI, ruleaza_toti
 from logic import valideaza
 import pandas as pd
 
@@ -57,9 +57,9 @@ if "rezultat_ffd" in st.session_state:
         b.metric("Neîncărcate", m_ffd["neincarcate"])
         st.plotly_chart(deseneaza(camion, placements_ffd), use_container_width=True)
 
-if st.button("Compara toti algoritmii"):
-    tabel_toti = ruleaza_toti(camion, cutii)
-    st.session_state["tabel_toti"] = tabel_toti
+if st.button("Compara toti algoritmi"):
+    tabel_toti = ruleaza_toti(camion,cutii)
+    st.sesion_state["tabel_toti"] = tabel_toti
 
 if "tabel_toti" in st.session_state:
     st.subheader("Umplere (%) pe algoritm")
